@@ -59,17 +59,17 @@ def dumps(o, encoder=None):
         encoder = TomlEncoder(o.__class__)
     addtoretval, sections = encoder.dump_sections(o, "")
     retval += addtoretval
-    outer_objs = [id(o)]
+    # A table may be shared by several branches without forming a cycle.
+    ancestors_by_section = {section: (o,) for section in sections}
     while sections:
-        section_ids = [id(section) for section in sections.values()]
-        for outer_obj in outer_objs:
-            if outer_obj in section_ids:
-                raise ValueError("Circular reference detected")
-        outer_objs += section_ids
         newsections = encoder.get_empty_table()
+        next_ancestors = {}
         for section in sections:
-            addtoretval, addtosections = encoder.dump_sections(
-                sections[section], section)
+            table = sections[section]
+            ancestors = ancestors_by_section[section]
+            if any(table is ancestor for ancestor in ancestors):
+                raise ValueError("Circular reference detected")
+            addtoretval, addtosections = encoder.dump_sections(table, section)
 
             if addtoretval or (not addtoretval and not addtosections):
                 if retval and retval[-2:] != "\n\n":
@@ -77,9 +77,14 @@ def dumps(o, encoder=None):
                 retval += "[" + section + "]\n"
                 if addtoretval:
                     retval += addtoretval
-            for s in addtosections:
-                newsections[section + "." + s] = addtosections[s]
+            if addtosections:
+                child_ancestors = ancestors + (table,)
+                for s in addtosections:
+                    name = section + "." + s
+                    newsections[name] = addtosections[s]
+                    next_ancestors[name] = child_ancestors
         sections = newsections
+        ancestors_by_section = next_ancestors
     return retval
 
 
