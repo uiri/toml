@@ -103,6 +103,19 @@ def test_inline_dict():
     assert o == toml.loads(toml.dumps(o, encoder=encoder))
 
 
+@pytest.mark.parametrize('source', [
+    'settings = { client = { timeout = 20 }, retries = 2 }',
+    'settings = { client = { server = { name = "x" } } }',
+    'settings = { client = {}, retries = 2 }',
+])
+def test_preserve_nested_inline_table_on_one_line(source):
+    parsed = toml.loads(source)
+    encoded = toml.dumps(parsed, encoder=toml.TomlPreserveInlineDictEncoder())
+    assert encoded.endswith('\n')
+    assert len(encoded.splitlines()) == 1
+    assert toml.loads(encoded) == parsed
+
+
 def test_array_sep():
     encoder = toml.TomlArraySeparatorEncoder(separator=",\t")
     d = {"a": [1, 2, 3]}

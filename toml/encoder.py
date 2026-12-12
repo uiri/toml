@@ -165,6 +165,9 @@ class TomlEncoder(object):
             val_list = []
             for k, v in section.items():
                 val = self.dump_inline_table(v)
+                if isinstance(v, dict) and val.endswith("\n"):
+                    # Only the outer inline table ends the assignment line.
+                    val = val[:-1]
                 val_list.append(k + " = " + val)
             retval += "{ " + ", ".join(val_list) + " }\n"
             return retval
