@@ -74,6 +74,24 @@ def test_circular_ref():
         toml.dumps(b)
 
 
+def test_shared_table_at_different_depths():
+    settings = {'timeout': 20}
+    data = {'network': settings, 'test': {'network': settings}}
+    assert toml.loads(toml.dumps(data)) == data
+
+
+def test_shared_nested_table_at_different_depths():
+    settings = {'client': {'timeout': 20}}
+    data = {'default': settings, 'jobs': {'batch': {'client': settings}}}
+    assert toml.loads(toml.dumps(data)) == data
+
+
+def test_shared_table_at_same_depth():
+    settings = {'timeout': 20}
+    data = {'first': {'network': settings}, 'second': {'network': settings}}
+    assert toml.loads(toml.dumps(data)) == data
+
+
 def test__dict():
     class TestDict(dict):
         pass
