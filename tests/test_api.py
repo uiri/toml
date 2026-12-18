@@ -290,3 +290,16 @@ def test_deepcopy_timezone():
     o2 = copy.deepcopy(o)
     assert o2["dob"] == o["dob"]
     assert o2["dob"] is not o["dob"]
+
+
+@pytest.mark.parametrize("literal", ["0e2", "0E+2", "+0e-1", "-0E3", "0e1_0"])
+def test_zero_with_exponent(literal):
+    value = toml.loads("value = " + literal)["value"]
+    assert isinstance(value, float)
+    assert value == 0.0
+
+
+@pytest.mark.parametrize("literal", ["00e2", "-01E3", "+00e1", "0e", "0e_2", "0E+_2"])
+def test_invalid_exponent_float(literal):
+    with pytest.raises(toml.TomlDecodeError):
+        toml.loads("value = " + literal)
