@@ -97,6 +97,8 @@ def _strictly_valid_num(n):
         return False
     if "_." in n or "._" in n:
         return False
+    if n.lstrip('+-').startswith(('0e', '0E')):
+        return re.match(r'^[+-]?0[eE][+-]?[0-9](?:_?[0-9])*$', n) is not None
     if len(n) == 1:
         return True
     if n[0] == '0' and n[1] not in ['.', 'o', 'b', 'x']:
