@@ -114,6 +114,12 @@ def _dump_str(v):
     return unicode('"' + v[0] + '"')
 
 
+def _dump_key(key):
+    if re.match(r'^[A-Za-z0-9_-]+\Z', key):
+        return key
+    return _dump_str(key)
+
+
 def _dump_float(v):
     return "{}".format(v).replace("e+0", "e+").replace("e-0", "e-")
 
@@ -164,8 +170,8 @@ class TomlEncoder(object):
         if isinstance(section, dict):
             val_list = []
             for k, v in section.items():
-                val = self.dump_inline_table(v)
-                val_list.append(k + " = " + val)
+                val = unicode(self.dump_value(v))
+                val_list.append(_dump_key(unicode(k)) + " = " + val)
             retval += "{ " + ", ".join(val_list) + " }\n"
             return retval
         else:
@@ -174,6 +180,8 @@ class TomlEncoder(object):
     def dump_value(self, v):
         # Lookup function corresponding to v's type
         dump_fn = next((f for t, f in self.dump_funcs.items() if isinstance(v, t)), None)
+        if dump_fn is None and isinstance(v, dict):
+            return self.dump_inline_table(v).rstrip("\n")
         if dump_fn is None and hasattr(v, '__iter__'):
             dump_fn = self.dump_funcs[list]
         # Evaluate function (if it exists) else return v
@@ -187,17 +195,12 @@ class TomlEncoder(object):
         arraystr = ""
         for section in o:
             section = unicode(section)
-            qsection = section
-            if not re.match(r'^[A-Za-z0-9_-]+$', section):
-                qsection = _dump_str(section)
-            if not isinstance(o[section], dict):
-                arrayoftables = False
-                if isinstance(o[section], list):
-                    for a in o[section]:
-                        if isinstance(a, dict):
-                            arrayoftables = True
-                if arrayoftables:
-                    for a in o[section]:
+            qsection = _dump_key(section)
+            value = o[section]
+            if not isinstance(value, dict):
+                if (isinstance(value, list) and value and
+                        all(isinstance(item, dict) for item in value)):
+                    for a in value:
                         arraytabstr = "\n"
                         arraystr += "[[" + sup + qsection + "]]\n"
                         s, d = self.dump_sections(a, sup + qsection)
@@ -221,14 +224,14 @@ class TomlEncoder(object):
                             d = newd
                         arraystr += arraytabstr
                 else:
-                    if o[section] is not None:
+                    if value is not None:
                         retstr += (qsection + " = " +
-                                   unicode(self.dump_value(o[section])) + '\n')
-            elif self.preserve and isinstance(o[section], InlineTableDict):
+                                   unicode(self.dump_value(value)) + '\n')
+            elif self.preserve and isinstance(value, InlineTableDict):
                 retstr += (qsection + " = " +
-                           self.dump_inline_table(o[section]))
+                           self.dump_inline_table(value))
             else:
-                retdict[qsection] = o[section]
+                retdict[qsection] = value
         retstr += arraystr
         return (retstr, retdict)
 
