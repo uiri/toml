@@ -103,6 +103,19 @@ def test_inline_dict():
     assert o == toml.loads(toml.dumps(o, encoder=encoder))
 
 
+@pytest.mark.parametrize("items, expected", [
+    (["x", {"k": 1}], '[ "x", { k = 1 },]'),
+    ([{"a.b": {"n": 2}}, 3], '[ { "a.b" = { n = 2 } }, 3,]'),
+    ([], '[]'),
+])
+def test_dump_mixed_array(items, expected):
+    assert toml.dumps({"a": items}) == 'a = ' + expected + '\n'
+
+
+def test_dump_array_of_tables():
+    assert toml.dumps({"a": [{"k": 1}]}) == '[[a]]\nk = 1\n\n'
+
+
 def test_array_sep():
     encoder = toml.TomlArraySeparatorEncoder(separator=",\t")
     d = {"a": [1, 2, 3]}
