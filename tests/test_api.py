@@ -17,6 +17,27 @@ c = 2
 TEST_DICT = {"a": {"b": 1, "c": 2}}
 
 
+def test_bug_507():
+    # https://github.com/uiri/toml/issues/507 - nested array after first item
+    for obj in [
+        {"a": [2, [1]]},
+        {"a": ["x", [1]]},
+        {"a": [1, [2, 3], 4]},
+        {"a": [1, [2, [3]]]},
+        {"a": ["a[b", [1]]},
+        {"a": ["a,b", [1, 2]]},
+        {"a": [[1, "a]b"], [2, 3]]},
+        {"a": [2, []]},
+    ]:
+        assert toml.loads(toml.dumps(obj)) == obj
+
+    assert toml.loads('a = [2, [1,]]') == {"a": [2, [1]]}
+    assert toml.loads('a = ["x", [1,]]') == {"a": ["x", [1]]}
+    assert toml.loads('a = [{x = [1, 2], z = 3}, {y = [3, 4]}]') == {
+        "a": [{"x": [1, 2], "z": 3}, {"y": [3, 4]}]
+    }
+
+
 def test_bug_430():
     # https://github.com/uiri/toml/issues/430 - IndexError
     with pytest.raises(toml.TomlDecodeError, match="Key name found without value."):
